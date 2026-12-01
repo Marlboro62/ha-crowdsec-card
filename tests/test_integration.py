@@ -96,3 +96,28 @@ async def test_flow_address(hass, aioclient_mock):
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], data)
     assert result["data"]["url"] == URL
     await hass.async_block_till_done()
+
+
+async def test_reconfigure(hass, aioclient_mock):
+    api(aioclient_mock, payload=alerts())
+    entry = await setup(hass)
+    flow = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"url": "crowdsec.test:8080", "username": "homeassistant", "hours": 48})
+    await hass.async_block_till_done()
+    assert result["reason"] == "reconfigure_successful"
+    assert dict(entry.data) == {**DATA, "hours": 48}  # mot de passe conservé
+    assert entry.unique_id == URL
+    assert hass.states.get("sensor.crowdsec_radar_ip_suspectes").attributes["heures"] == 48
+
+
+async def test_reconfigure_refused(hass, aioclient_mock):
+    api(aioclient_mock, payload=alerts())
+    entry = await setup(hass)
+    aioclient_mock.clear_requests()
+    api(aioclient_mock, status=401)
+    flow = await entry.start_reconfigure_flow(hass)
+    result = await hass.config_entries.flow.async_configure(
+        flow["flow_id"], {"url": URL, "username": "x", "password": "faux", "hours": 24})
+    assert result["errors"] == {"base": "invalid_auth"}
+    assert dict(entry.data) == DATA

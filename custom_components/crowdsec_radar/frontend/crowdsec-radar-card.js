@@ -108,7 +108,10 @@
     .l{font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     @container(max-width:520px){button{padding:6px}.l{font-size:11.5px}}
     .d{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
-    .row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-top:1px solid var(--divider-color,#8883);font-size:13px}
+    .chk{font-size:12px;padding:3px 8px}
+    .chk:disabled{opacity:.5;cursor:default}
+    .av{font-weight:600;color:var(--c);cursor:help}
+    .row{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 4px;border-top:1px solid var(--divider-color,#8883);font-size:13px}
     .row.sel{background:color-mix(in srgb,var(--c) 14%,transparent)}
     .ip{font-family:ui-monospace,monospace;font-weight:600;overflow-wrap:anywhere}
     .s{color:var(--secondary-text-color);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -227,8 +230,43 @@
       const right = el("div", { class: "r" });
       right.append(el("div", i.bloquee ? { class: "ban" } : {}, i.bloquee ? "bannie" : "observée"),
         el("div", {}, ago(i.vu)));
-      r.append(el("span", { class: "d" }), mid, right);
+      r.append(el("span", { class: "d" }), mid, this._abuse(i.ip), right);
       return r;
+    }
+
+    // Avis d'AbuseIPDB Radar, seulement si cette intégration est installée.
+    _abuse(ip) {
+      const services = this._hass.services || {};
+      const box = el("div", { class: "ab" });
+      if (!services.abuseipdb_radar || !services.abuseipdb_radar.check_ip) return box;
+      this._seen = this._seen || {};
+      const known = this._seen[ip];
+      if (known && known.text) {
+        box.append(el("span", { class: "av", title: known.title, style: `--c:${known.color}` }, known.text));
+        return box;
+      }
+      const b = el("button", { type: "button", class: "chk", title: "Envoie cette adresse à AbuseIPDB" }, known ? "…" : "Vérifier");
+      b.disabled = !!known;
+      b.addEventListener("click", async () => {
+        this._seen[ip] = {};
+        this._render();
+        try {
+          const res = await this._hass.callService("abuseipdb_radar", "check_ip", { ip }, undefined, false, true);
+          const d = (res && res.response) || {};
+          const s = d.score, n = d.signalements || 0;
+          this._seen[ip] = s == null
+            ? { text: "?", title: "Non vérifiée", color: "#8b8d98" }
+            : { text: `${s} %`, title: `AbuseIPDB : ${n} signalement${n > 1 ? "s" : ""}`,
+                color: s >= 75 ? "#e5484d" : s >= 25 ? "#f08c2e" : s > 0 ? "#d9b400" : "#30a46c" };
+        } catch (x) {
+          this._seen[ip] = { text: "échec", title: (x && x.message) || "Vérification impossible", color: "#8b8d98" };
+          // Une nouvelle tentative redevient possible après une minute.
+          setTimeout(() => { delete this._seen[ip]; this._render(); }, 60000);
+        }
+        this._render();
+      });
+      box.append(b);
+      return box;
     }
   }
   if (!customElements.get("crowdsec-radar-card")) customElements.define("crowdsec-radar-card", CrowdsecRadarCard);

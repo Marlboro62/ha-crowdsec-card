@@ -65,6 +65,41 @@ class RadarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }),
         )
 
+    async def async_step_reconfigure(self, user_input=None):
+        """Adresse, compte et période ; un mot de passe laissé vide est conservé."""
+        entry = self._get_reconfigure_entry()
+        errors = {}
+        if user_input is not None:
+            url = user_input[CONF_URL].strip().rstrip("/")
+            updates = {
+                **user_input,
+                CONF_URL: url if "://" in url else f"http://{url}",
+                CONF_PASSWORD: user_input.get(CONF_PASSWORD) or entry.data[CONF_PASSWORD],
+            }
+            other = self.hass.config_entries.async_entry_for_domain_unique_id(
+                DOMAIN, updates[CONF_URL]
+            )
+            if other and other.entry_id != entry.entry_id:
+                return self.async_abort(reason="already_configured")
+            errors = await self._check(updates)
+            if not errors:
+                return self.async_update_reload_and_abort(
+                    entry, unique_id=updates[CONF_URL], data_updates=updates
+                )
+        known = user_input or entry.data
+        return self.async_show_form(
+            step_id="reconfigure",
+            errors=errors,
+            data_schema=vol.Schema({
+                vol.Required(CONF_URL, default=known[CONF_URL]): str,
+                vol.Required(CONF_USERNAME, default=known[CONF_USERNAME]): str,
+                vol.Optional(CONF_PASSWORD): PASSWORD,
+                vol.Required(
+                    CONF_HOURS, default=known.get(CONF_HOURS, DEFAULT_HOURS)
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+            }),
+        )
+
     async def async_step_reauth(self, entry_data):
         return await self.async_step_reauth_confirm()
 

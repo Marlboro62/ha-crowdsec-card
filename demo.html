@@ -20,5 +20,5 @@ r("192.0.2.77","scanner","ZA",-33.9,18.4,"Réseau exemple H","crowdsecurity/http
 r("192.0.2.78","scanner","AU",-33.8,151.2,"Réseau exemple I","crowdsecurity/http-probing",900,1,false)];
 const cats={malveillant:2,force_brute:1,scanner:3,bot:2,ia:2};
 const c=document.querySelector("crowdsec-radar-card");c.setConfig({});
-c.hass={config:{latitude:47,longitude:2},states:{"sensor.crowdsec_radar_ip_suspectes":{state:"10",attributes:{ips,categories:cats,bloquees:6,heures:24}}}};
+c.hass={services:{abuseipdb_radar:{check_ip:{}}},callService:async(d,s,x,t,n,r)=>{(window.appels=window.appels||[]).push([d,s,x,r]);if(x.ip==="192.0.2.200")throw new Error("Quota AbuseIPDB du jour atteint");return {response:{score:x.ip==="192.0.2.14"?100:0,signalements:412}}},config:{latitude:47,longitude:2},states:{"sensor.crowdsec_radar_ip_suspectes":{state:"10",attributes:{ips,categories:cats,bloquees:6,heures:24}}}};
 </script></html>

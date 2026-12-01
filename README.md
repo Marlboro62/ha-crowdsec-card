@@ -52,6 +52,10 @@ title: Radar CrowdSec   # facultatif
 max: 8                  # adresses listées, facultatif
 ```
 
+Si [AbuseIPDB Radar](https://github.com/Marlboro62/ha-AbuseIPDB-card) est installé, un bouton « Vérifier » apparaît sur chaque adresse : elle est alors envoyée à AbuseIPDB, au clic seulement.
+
+Pour changer l'adresse, le compte ou la période : CrowdSec Radar → ⋮ → Reconfigurer.
+
 ## Limites
 
 - « bannie » = CrowdSec a décidé un bannissement. Le blocage réel demande un bouncer.
