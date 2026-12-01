@@ -1,4 +1,5 @@
 """Intégration dans un vrai cœur Home Assistant, avec une API CrowdSec simulée."""
+import json
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -32,7 +33,7 @@ def env(hass, enable_custom_integrations):
 
 def api(mock, status=200, payload=None):
     mock.post(f"{URL}/v1/watchers/login", status=status, json={"code": status, "token": "jeton"})
-    mock.get(f"{URL}/v1/alerts", json=payload)
+    mock.get(f"{URL}/v1/alerts", text=json.dumps(payload))
 
 
 async def setup(hass):
