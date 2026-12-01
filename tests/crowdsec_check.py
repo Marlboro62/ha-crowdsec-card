@@ -37,6 +37,7 @@ found = {r["ip"]: r for r in data["ips"]}
 ia, bot = found["52.230.152.10"], found["45.155.205.10"]
 assert ia["cat"] == "ia", "robot IA non détecté"
 assert bot["cat"] == "bot", "bot non détecté"
+assert found["104.236.128.10"]["cat"] == "scanner", "outil de scan mal classé"
 assert "81.2.69.142" not in found, "visiteur normal signalé à tort"
 assert not any(r["bloquee"] for r in data["ips"]), "les robots ne doivent pas être bannis"
 assert ia["pays"] and ia["lat"] is not None, "position absente"

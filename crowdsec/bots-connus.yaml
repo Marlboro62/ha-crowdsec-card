@@ -1,11 +1,11 @@
 # /etc/crowdsec/scenarios/bots-connus.yaml
-# Observation seule : moteurs de recherche, outils SEO, scanners déclarés.
+# Observation seule : moteurs de recherche et outils SEO.
 type: trigger
 name: maison/bots-connus
 description: "Bots déclarés d'après le User-Agent"
 filter: >-
   evt.Meta.log_type == 'http_access-log' &&
-  evt.Parsed.http_user_agent matches '(?i)(Googlebot|bingbot|YandexBot|Baiduspider|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot|CensysInspect|Expanse|InternetMeasurement|Shodan|zgrab|python-requests|Go-http-client|curl/)'
+  evt.Parsed.http_user_agent matches '(?i)(Googlebot|bingbot|YandexBot|Baiduspider|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|DataForSeoBot)'
 groupby: evt.Meta.source_ip
 blackhole: 10m
 labels:

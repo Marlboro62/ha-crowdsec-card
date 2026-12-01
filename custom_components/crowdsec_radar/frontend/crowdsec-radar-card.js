@@ -66,10 +66,20 @@
     for (const k in attrs) n.setAttribute(k, attrs[k]);
     return n;
   };
+  // Home Assistant remplace Intl.DisplayNames et charge ses données françaises après
+  // coup : on ne garde l'objet qu'une fois capable de traduire.
   let names = null;
-  try { names = new Intl.DisplayNames(["fr"], { type: "region" }); } catch (e) { /* ancien navigateur */ }
+  const namesReady = () => {
+    if (names) return true;
+    try {
+      const n = new Intl.DisplayNames(["fr"], { type: "region" });
+      if (n.of("US") !== "US") names = n;
+    } catch (e) { /* pas encore prêt ou ancien navigateur */ }
+    return !!names;
+  };
   const country = (c) => {
-    try { return (c && names && names.of(c)) || c || "Pays inconnu"; } catch (e) { return c; }
+    if (!c) return "Pays inconnu";
+    try { return (namesReady() && names.of(c)) || c; } catch (e) { return c; }
   };
   const ago = (iso) => {
     const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000));
@@ -137,6 +147,9 @@
 
     _render() {
       this._drawn = true;
+      if (!namesReady() && !this._wait && (this._tries = (this._tries || 0) + 1) <= 10) {
+        this._wait = setTimeout(() => { this._wait = null; this._render(); }, 1000);
+      }
       const st = this._last || this._hass.states[this._c.entity];
       const card = el("ha-card");
       this.shadowRoot.replaceChildren(el("style", {}, CSS), card);

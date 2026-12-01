@@ -1,6 +1,6 @@
 """Constantes."""
 DOMAIN = "crowdsec_radar"
-VERSION = "0.1.0b4"
+VERSION = "0.1.0b5"
 CONF_HOURS = "hours"
 EXAMPLE_URL = "http://192.168.1.10:8080"
 DEFAULT_HOURS = 24

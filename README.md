@@ -55,8 +55,8 @@ max: 8                  # adresses listées, facultatif
 ## Limites
 
 - « bannie » = CrowdSec a décidé un bannissement. Le blocage réel demande un bouncer.
-- Robots IA et bots sont reconnus par leur User-Agent, qui peut être falsifié.
-- Ces deux règles ne font qu'observer (`remediation: false`).
+- Robots IA, bots et outils de scan sont reconnus par leur User-Agent, qui peut être falsifié.
+- Ces trois règles ne font qu'observer (`remediation: false`).
 - Seul ce qui passe par Nginx Proxy Manager est vu.
 - 80 adresses au plus sont envoyées à la carte ; les compteurs portent sur 1000 alertes au plus.
 

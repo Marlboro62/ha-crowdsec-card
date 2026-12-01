@@ -1,0 +1,13 @@
+# /etc/crowdsec/scenarios/outils-scan.yaml
+# Observation seule : outils de scan et clients automatiques déclarés.
+type: trigger
+name: maison/outils-scan
+description: "Outils de scan d'après le User-Agent"
+filter: >-
+  evt.Meta.log_type == 'http_access-log' &&
+  evt.Parsed.http_user_agent matches '(?i)(zgrab|masscan|Nmap|Nuclei|CensysInspect|Expanse|InternetMeasurement|Shodan|python-requests|Go-http-client|curl/)'
+groupby: evt.Meta.source_ip
+blackhole: 10m
+labels:
+  remediation: false
+  service: http

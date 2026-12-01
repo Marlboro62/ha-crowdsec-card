@@ -24,6 +24,7 @@ class T(unittest.TestCase):
     def test_classify(self):
         for s, c in {
             "maison/ia-crawlers": "ia", "maison/bots-connus": "bot",
+            "maison/outils-scan": "scanner",
             "crowdsecurity/http-bad-user-agent": "bot",
             "crowdsecurity/http-crawl-non_statics": "bot",
             "crowdsecurity/ssh-bf": "force_brute", "crowdsecurity/ssh-slow-bf": "force_brute",
