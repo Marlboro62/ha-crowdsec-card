@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
+import custom_components.crowdsec_radar  # noqa: F401  (avant le cœur de test)
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
