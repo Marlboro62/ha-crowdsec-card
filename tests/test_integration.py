@@ -1,0 +1,85 @@
+"""Intégration dans un vrai cœur Home Assistant, avec une API CrowdSec simulée."""
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.data_entry_flow import FlowResultType
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+URL = "http://crowdsec.test:8080"
+DATA = {"url": URL, "username": "homeassistant", "password": "test", "hours": 24}
+
+
+def alerts():
+    return [{
+        "scenario": "maison/ia-crawlers", "events_count": 1,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source": {"scope": "Ip", "value": "192.0.2.1", "ip": "192.0.2.1", "cn": "US",
+                   "as_name": "Exemple", "latitude": 37.8, "longitude": -122.4},
+        "decisions": None, "events": [],
+    }]
+
+
+@pytest.fixture(autouse=True)
+def env(hass, enable_custom_integrations):
+    hass.config.components.update({"http", "frontend"})
+    hass.http = Mock(async_register_static_paths=AsyncMock())
+    with patch("custom_components.crowdsec_radar.add_extra_js_url") as add:
+        yield add
+
+
+def api(mock, status=200, payload=None):
+    mock.post(f"{URL}/v1/watchers/login", status=status, json={"code": status, "token": "jeton"})
+    mock.get(f"{URL}/v1/alerts", json=payload)
+
+
+async def setup(hass):
+    entry = MockConfigEntry(domain="crowdsec_radar", data=DATA)
+    entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_sensors(hass, aioclient_mock, env):
+    api(aioclient_mock, payload=alerts())
+    entry = await setup(hass)
+    assert entry.state is ConfigEntryState.LOADED
+    # Identifiant attendu par défaut par la carte
+    state = hass.states.get("sensor.crowdsec_radar_ip_suspectes")
+    assert state.state == "1"
+    assert state.attributes["ips"][0]["cat"] == "ia"
+    assert hass.states.get("sensor.crowdsec_radar_robots_ia").state == "1"
+    assert len(hass.states.async_entity_ids("sensor")) == 8
+    env.assert_called_once()
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_no_alert_is_null(hass, aioclient_mock):
+    api(aioclient_mock, payload=None)  # CrowdSec renvoie null sans alerte
+    await setup(hass)
+    assert hass.states.get("sensor.crowdsec_radar_ip_suspectes").state == "0"
+
+
+async def test_bad_password_starts_reauth(hass, aioclient_mock):
+    api(aioclient_mock, status=401)
+    entry = await setup(hass)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert [f["context"]["source"] for f in hass.config_entries.flow.async_progress()] == ["reauth"]
+
+
+@pytest.mark.parametrize(("status", "expected"), [(401, "invalid_auth"), (500, "cannot_connect")])
+async def test_flow_errors(hass, aioclient_mock, status, expected):
+    api(aioclient_mock, status=status)
+    flow = await hass.config_entries.flow.async_init("crowdsec_radar", context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], dict(DATA))
+    assert result["errors"] == {"base": expected}
+
+
+async def test_flow_ok(hass, aioclient_mock):
+    api(aioclient_mock, payload=alerts())
+    flow = await hass.config_entries.flow.async_init("crowdsec_radar", context={"source": "user"})
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], dict(DATA))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()

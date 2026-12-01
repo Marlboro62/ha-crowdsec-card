@@ -1,0 +1,14 @@
+# /etc/crowdsec/scenarios/ia-crawlers.yaml
+# Observation seule (remediation: false) : signale les robots IA sans les bloquer.
+# Le User-Agent est déclaratif : il peut être falsifié.
+type: trigger
+name: maison/ia-crawlers
+description: "Robots IA d'après le User-Agent"
+filter: >-
+  evt.Meta.log_type == 'http_access-log' &&
+  evt.Parsed.http_user_agent matches '(?i)(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-User|Claude-SearchBot|anthropic-ai|PerplexityBot|Perplexity-User|CCBot|Bytespider|Amazonbot|meta-external|cohere-ai|Diffbot|DuckAssistBot|MistralAI|YouBot|AI2Bot|ImagesiftBot|omgili|Timpibot)'
+groupby: evt.Meta.source_ip
+blackhole: 10m
+labels:
+  remediation: false
+  service: http

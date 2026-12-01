@@ -1,0 +1,78 @@
+"""Configuration par l'interface."""
+from __future__ import annotations
+
+import voluptuous as vol
+
+from homeassistant import config_entries
+from homeassistant.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
+
+from .api import CrowdSecAuthError, CrowdSecClient, CrowdSecError
+from .const import CONF_HOURS, DEFAULT_HOURS, DEFAULT_URL, DOMAIN
+
+PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+
+class RadarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """Saisie de l'adresse et des identifiants."""
+
+    VERSION = 1
+
+    async def _check(self, data) -> dict:
+        client = CrowdSecClient(
+            async_get_clientsession(self.hass),
+            data[CONF_URL], data[CONF_USERNAME], data[CONF_PASSWORD],
+        )
+        try:
+            await client.alerts(1)
+        except CrowdSecAuthError:
+            return {"base": "invalid_auth"}
+        except CrowdSecError:
+            return {"base": "cannot_connect"}
+        return {}
+
+    async def async_step_user(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            user_input[CONF_URL] = user_input[CONF_URL].strip().rstrip("/")
+            await self.async_set_unique_id(user_input[CONF_URL])
+            self._abort_if_unique_id_configured()
+            errors = await self._check(user_input)
+            if not errors:
+                return self.async_create_entry(title="CrowdSec Radar", data=user_input)
+        known = user_input or {}
+        return self.async_show_form(
+            step_id="user",
+            errors=errors,
+            data_schema=vol.Schema({
+                vol.Required(CONF_URL, default=known.get(CONF_URL, DEFAULT_URL)): str,
+                vol.Required(
+                    CONF_USERNAME, default=known.get(CONF_USERNAME, "homeassistant")
+                ): str,
+                vol.Required(CONF_PASSWORD): PASSWORD,
+                vol.Required(
+                    CONF_HOURS, default=known.get(CONF_HOURS, DEFAULT_HOURS)
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=168)),
+            }),
+        )
+
+    async def async_step_reauth(self, entry_data):
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(self, user_input=None):
+        entry = self._get_reauth_entry()
+        errors = {}
+        if user_input is not None:
+            errors = await self._check({**entry.data, **user_input})
+            if not errors:
+                return self.async_update_reload_and_abort(entry, data_updates=user_input)
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            errors=errors,
+            data_schema=vol.Schema({vol.Required(CONF_PASSWORD): PASSWORD}),
+        )

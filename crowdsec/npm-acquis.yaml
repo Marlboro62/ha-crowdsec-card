@@ -1,0 +1,7 @@
+# /etc/crowdsec/acquis.d/npm.yaml
+# Chemin à vérifier selon l'installation de Nginx Proxy Manager.
+filenames:
+  - /data/logs/*_access.log
+  - /data/logs/*_error.log
+labels:
+  type: nginx-proxy-manager

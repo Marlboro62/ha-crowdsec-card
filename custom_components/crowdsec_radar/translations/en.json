@@ -1,0 +1,5 @@
+{"config": {"step": {
+ "user": {"title": "Connect to CrowdSec", "data": {"url": "Local API address", "username": "Machine name", "password": "Password", "hours": "Period shown (hours)"}},
+ "reauth_confirm": {"title": "Reconnect to CrowdSec", "data": {"password": "Password"}}},
+ "error": {"invalid_auth": "Credentials rejected", "cannot_connect": "CrowdSec API unreachable"},
+ "abort": {"already_configured": "Already configured", "reauth_successful": "Reconnected"}}}

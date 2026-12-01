@@ -1,0 +1,65 @@
+# CrowdSec Radar
+
+[![Release](https://img.shields.io/github/v/release/Marlboro62/ha-crowdsec-card?include_prereleases)](https://github.com/Marlboro62/ha-crowdsec-card/releases)
+[![Validation](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml)
+
+> **Version bêta.** Projet indépendant, non affilié à CrowdSec.
+
+Intégration et carte Home Assistant : les adresses IP repérées par votre [CrowdSec](https://www.crowdsec.net/) sur une carte du monde, classées en malveillants, force brute, scanners, bots et robots IA.
+
+![Carte CrowdSec Radar, données fictives](docs/carte.jpg)
+
+Nginx Proxy Manager (journaux) → CrowdSec (détection) → intégration → carte.
+
+## 1. CrowdSec, sur la machine de Nginx Proxy Manager
+
+[Installer CrowdSec](https://docs.crowdsec.net/), puis :
+
+```bash
+cscli collections install crowdsecurity/nginx-proxy-manager
+cscli parsers install crowdsecurity/geoip-enrich
+```
+
+Copier les fichiers du dossier [crowdsec](crowdsec) aux emplacements écrits en tête de chacun,
+en vérifiant que les journaux sont bien dans `/data/logs`.
+
+Dans `/etc/crowdsec/config.yaml`, sous `api.server`, mettre `listen_uri: 0.0.0.0:8080`.
+**Ne jamais rediriger ce port sur Internet** : le limiter à l'adresse de Home Assistant.
+
+```bash
+crowdsec -t
+systemctl restart crowdsec
+cscli machines add homeassistant --auto -f -
+```
+
+`crowdsec -t` valide la configuration. La dernière commande affiche le mot de passe à saisir
+dans Home Assistant. Ce compte permet aussi l'écriture côté CrowdSec ; l'intégration ne fait que lire.
+
+## 2. Home Assistant
+
+Marketplace (HACS) → Dépôts personnalisés → `https://github.com/Marlboro62/ha-crowdsec-card`,
+catégorie **Intégration**. Activer les versions bêta, installer, redémarrer, puis
+Paramètres → Appareils et services → Ajouter → **CrowdSec Radar**.
+
+La carte se charge toute seule :
+
+```yaml
+type: custom:crowdsec-radar-card
+entity: sensor.crowdsec_radar_ip_suspectes
+title: Radar CrowdSec   # facultatif
+max: 8                  # adresses listées, facultatif
+```
+
+## Limites
+
+- « bannie » = CrowdSec a décidé un bannissement. Le blocage réel demande un bouncer.
+- Robots IA et bots sont reconnus par leur User-Agent, qui peut être falsifié.
+- Ces deux règles ne font qu'observer (`remediation: false`).
+- Seul ce qui passe par Nginx Proxy Manager est vu.
+- 80 adresses au plus sont envoyées à la carte ; les compteurs portent sur 1000 alertes au plus.
+
+## Soutenir le projet
+
+[Buy Me a Coffee](https://www.buymeacoffee.com/Marlboro62) · [Ko-fi](https://ko-fi.com/M4M2QL45X)
+
+Licence MIT.

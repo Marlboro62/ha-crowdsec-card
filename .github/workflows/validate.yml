@@ -1,0 +1,67 @@
+name: Validation
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: home-assistant/actions/hassfest@master
+
+  marketplace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          # Description, sujets et icône du dépôt restent à compléter après la bêta
+          ignore: brands description topics
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: python tests/test_classify.py
+      - run: pip install pytest-homeassistant-custom-component
+      - run: pip list | grep -iE "^(homeassistant|pytest-homeassistant)"
+      - run: python -m pytest tests/test_integration.py -v -o asyncio_mode=auto
+
+  # Les règles sont vérifiées par CrowdSec lui-même
+  crowdsec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Charger les règles et rejouer des journaux
+        run: bash tests/crowdsec.sh
+
+  # Release publiée seulement après les validations, depuis la version du manifest et ses notes
+  # (.github/release-notes/v<version>.md) ; une version avec « b » est une pré-version
+  release:
+    needs: [hassfest, marketplace, tests, crowdsec]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publier si la version est nouvelle
+        run: |
+          v=$(python3 -c "import json;print(json.load(open('custom_components/crowdsec_radar/manifest.json'))['version'])")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v déjà publiée"; exit 0; fi
+          cat ".github/release-notes/v$v.md" .github/release-notes/_soutien.md > corps.md
+          pre=""; case "$v" in *a*|*b*|*rc*) pre="--prerelease" ;; esac
+          gh release create "v$v" --target "$GITHUB_SHA" --title "CrowdSec Radar $v" --notes-file corps.md $pre

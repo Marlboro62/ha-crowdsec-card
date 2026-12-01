@@ -1,0 +1,18 @@
+{
+  "domain": "crowdsec_radar",
+  "name": "CrowdSec Radar",
+  "codeowners": [
+    "@Marlboro62"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "http",
+    "frontend"
+  ],
+  "documentation": "https://github.com/Marlboro62/ha-crowdsec-card",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/Marlboro62/ha-crowdsec-card/issues",
+  "requirements": [],
+  "version": "0.1.0b1"
+}

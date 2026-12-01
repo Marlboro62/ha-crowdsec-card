@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Démo CrowdSec Radar</title>
+<style>body{margin:0;padding:16px;background:#111;color:#e6e6e6;font-family:system-ui;--card-background-color:#1c1c1e;--secondary-text-color:#a0a0a8;--divider-color:#333;--primary-color:#03a9f4}
+body.clair{background:#eee;color:#222;--card-background-color:#fff;--secondary-text-color:#666;--divider-color:#ddd}
+main{max-width:760px;margin:auto}ha-card{display:block}</style>
+<main><p>Données fictives (adresses réservées à la documentation). <button onclick="document.body.classList.toggle('clair')">Clair / sombre</button></p>
+<crowdsec-radar-card></crowdsec-radar-card></main>
+<script>customElements.define("ha-card",class extends HTMLElement{connectedCallback(){this.style.cssText="display:block;background:var(--card-background-color);border-radius:12px"}})</script>
+<script src="custom_components/crowdsec_radar/frontend/crowdsec-radar-card.js"></script>
+<script>
+const r=(n,cat,pays,lat,lon,reseau,scenario,m,al,b,agent)=>({ip:n,cat,pays,lat,lon,reseau,scenario,agent,alertes:al,evenements:al*4,bloquee:b,vu:new Date(Date.now()-m*6e4).toISOString()});
+const ips=[r("192.0.2.14","malveillant","CN",31.2,121.5,"Réseau exemple A","crowdsecurity/http-cve-probing",2,14,true),
+r("198.51.100.7","ia","US",37.8,-122.4,"Réseau exemple B","maison/ia-crawlers",9,6,false,"GPTBot/1.1"),
+r("203.0.113.88","force_brute","RU",55.7,37.6,"Réseau exemple C","crowdsecurity/home-assistant-bf",21,9,true),
+r("198.51.100.40","ia","US",39,-77.5,"Réseau exemple D","maison/ia-crawlers",44,3,false,"ClaudeBot/1.0"),
+r("2001:db8::5f","scanner","NL",52.4,4.9,"Réseau exemple E","crowdsecurity/http-probing",75,4,true),
+r("203.0.113.5","bot","DE",50.1,8.7,"Réseau exemple F","maison/bots-connus",120,2,false,"AhrefsBot/7.0"),
+r("192.0.2.200","malveillant","BR",-23.5,-46.6,"Réseau exemple J","crowdsecurity/http-sqli-probing",200,5,true),
+r("203.0.113.9","bot","SG",1.35,103.8,"Réseau exemple G","crowdsecurity/http-crawl-non_statics",300,2,true),
+r("192.0.2.77","scanner","ZA",-33.9,18.4,"Réseau exemple H","crowdsecurity/http-sensitive-files",500,1,true),
+r("192.0.2.78","scanner","AU",-33.8,151.2,"Réseau exemple I","crowdsecurity/http-probing",900,1,false)];
+const cats={malveillant:2,force_brute:1,scanner:3,bot:2,ia:2};
+const c=document.querySelector("crowdsec-radar-card");c.setConfig({});
+c.hass={config:{latitude:47,longitude:2},states:{"sensor.crowdsec_radar_ip_suspectes":{state:"10",attributes:{ips,categories:cats,bloquees:6,heures:24}}}};
+</script></html>
