@@ -68,4 +68,4 @@ Pour changer l'adresse, le compte ou la période : CrowdSec Radar → ⋮ → Re
 
 [Buy Me a Coffee](https://www.buymeacoffee.com/Marlboro62) · [Ko-fi](https://ko-fi.com/M4M2QL45X)
 
-Licence MIT.
+Licence [MIT](LICENSE) © 2026 Marlboro62
