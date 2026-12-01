@@ -7,7 +7,7 @@ import aiohttp
 
 # CrowdSec refuse la connexion (401) si le User-Agent ne contient pas exactement
 # un « / » ; celui de Home Assistant en contient plusieurs.
-USER_AGENT = "ha-crowdsec-radar/v0.1.0"
+USER_AGENT = "ha-crowdsec-radar/v1.0.0"
 
 
 class CrowdSecError(Exception):

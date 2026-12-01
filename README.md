@@ -2,10 +2,10 @@
 
 <img src="custom_components/crowdsec_radar/brand/icon@2x.png" alt="Icône CrowdSec Radar" width="128">
 
-[![Release](https://img.shields.io/github/v/release/Marlboro62/ha-crowdsec-card?include_prereleases)](https://github.com/Marlboro62/ha-crowdsec-card/releases)
+[![Release](https://img.shields.io/github/v/release/Marlboro62/ha-crowdsec-card)](https://github.com/Marlboro62/ha-crowdsec-card/releases)
 [![Validation](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml)
 
-> **Version bêta.** Projet indépendant, non affilié à CrowdSec.
+> Projet indépendant, non affilié à CrowdSec.
 
 Intégration et carte Home Assistant : les adresses IP repérées par votre [CrowdSec](https://www.crowdsec.net/) sur une carte du monde, classées en malveillants, force brute, scanners, bots et robots IA.
 
@@ -40,7 +40,7 @@ dans Home Assistant. Ce compte permet aussi l'écriture côté CrowdSec ; l'int�
 ## 2. Home Assistant
 
 Marketplace (HACS) → Dépôts personnalisés → `https://github.com/Marlboro62/ha-crowdsec-card`,
-catégorie **Intégration**. Activer les versions bêta, installer, redémarrer, puis
+catégorie **Intégration**. Installer, redémarrer, puis
 Paramètres → Appareils et services → Ajouter → **CrowdSec Radar**.
 
 La carte se charge toute seule :

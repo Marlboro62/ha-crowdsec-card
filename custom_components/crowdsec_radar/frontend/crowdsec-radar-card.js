@@ -1,6 +1,6 @@
 /* Carte CrowdSec Radar : carte du monde autonome, sans tuiles ni CDN. */
 (() => {
-  const CARD_VERSION = "0.1.0b7";
+  const CARD_VERSION = "1.0.0";
   const CATS = {
     malveillant: ["Malveillants", "#e5484d"],
     force_brute: ["Force brute", "#f08c2e"],
