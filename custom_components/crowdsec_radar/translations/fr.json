@@ -1,5 +1,5 @@
 {"config": {"step": {
- "user": {"title": "Connexion à CrowdSec", "data": {"url": "Adresse de l’API locale", "username": "Nom de la machine", "password": "Mot de passe", "hours": "Période affichée (heures)"}},
+ "user": {"title": "Connexion à CrowdSec", "data": {"url": "Adresse de l’API locale", "username": "Nom de la machine", "password": "Mot de passe", "hours": "Période affichée (heures)"}, "data_description": {"url": "Adresse de la machine qui héberge CrowdSec, par exemple {example}", "username": "Nom donné à « cscli machines add »"}},
  "reauth_confirm": {"title": "Reconnexion à CrowdSec", "data": {"password": "Mot de passe"}}},
  "error": {"invalid_auth": "Identifiants refusés", "cannot_connect": "API CrowdSec injoignable"},
  "abort": {"already_configured": "Déjà configuré", "reauth_successful": "Reconnexion réussie"}}}

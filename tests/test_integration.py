@@ -85,3 +85,14 @@ async def test_flow_ok(hass, aioclient_mock):
     result = await hass.config_entries.flow.async_configure(flow["flow_id"], dict(DATA))
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
+
+
+async def test_flow_address(hass, aioclient_mock):
+    api(aioclient_mock, payload=alerts())
+    flow = await hass.config_entries.flow.async_init("crowdsec_radar", context={"source": "user"})
+    url = next(k for k in flow["data_schema"].schema if k == "url")
+    assert not url.description["suggested_value"]  # aucune adresse préremplie
+    data = {**DATA, "url": " crowdsec.test:8080/ "}
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], data)
+    assert result["data"]["url"] == URL
+    await hass.async_block_till_done()

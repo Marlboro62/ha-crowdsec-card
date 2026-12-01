@@ -1,5 +1,7 @@
 # CrowdSec Radar
 
+<img src="custom_components/crowdsec_radar/brand/icon@2x.png" alt="Icône CrowdSec Radar" width="128">
+
 [![Release](https://img.shields.io/github/v/release/Marlboro62/ha-crowdsec-card?include_prereleases)](https://github.com/Marlboro62/ha-crowdsec-card/releases)
 [![Validation](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml)
 

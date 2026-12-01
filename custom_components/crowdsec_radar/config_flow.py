@@ -13,7 +13,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import CrowdSecAuthError, CrowdSecClient, CrowdSecError
-from .const import CONF_HOURS, DEFAULT_HOURS, DEFAULT_URL, DOMAIN
+from .const import CONF_HOURS, DEFAULT_HOURS, DOMAIN, EXAMPLE_URL
 
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -39,7 +39,8 @@ class RadarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
-            user_input[CONF_URL] = user_input[CONF_URL].strip().rstrip("/")
+            url = user_input[CONF_URL].strip().rstrip("/")
+            user_input[CONF_URL] = url if "://" in url else f"http://{url}"
             await self.async_set_unique_id(user_input[CONF_URL])
             self._abort_if_unique_id_configured()
             errors = await self._check(user_input)
@@ -49,8 +50,11 @@ class RadarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="user",
             errors=errors,
+            description_placeholders={"example": EXAMPLE_URL},
             data_schema=vol.Schema({
-                vol.Required(CONF_URL, default=known.get(CONF_URL, DEFAULT_URL)): str,
+                vol.Required(
+                    CONF_URL, description={"suggested_value": known.get(CONF_URL, "")}
+                ): str,
                 vol.Required(
                     CONF_USERNAME, default=known.get(CONF_USERNAME, "homeassistant")
                 ): str,
