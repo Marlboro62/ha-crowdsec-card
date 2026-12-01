@@ -1,3 +1,4 @@
+import json
 import pathlib
 import sys
 import unittest
@@ -76,6 +77,14 @@ class T(unittest.TestCase):
     def test_cap(self):
         d = run([alert(ip=f"192.0.2.{i}") for i in range(1, 11)], 4)
         self.assertEqual((d["total_ips"], len(d["ips"])), (10, 4))
+
+    def test_versions_match(self):
+        base = pathlib.Path(__file__).parents[1] / "custom_components/crowdsec_radar"
+        version = json.loads((base / "manifest.json").read_text(encoding="utf8"))["version"]
+        self.assertIn(f'VERSION = "{version}"', (base / "const.py").read_text(encoding="utf8"))
+        card = (base / "frontend/crowdsec-radar-card.js").read_text(encoding="utf8")
+        self.assertIn(f'CARD_VERSION = "{version}"', card)
+        self.assertIn("© Marlboro62", card)
 
 
 if __name__ == "__main__":

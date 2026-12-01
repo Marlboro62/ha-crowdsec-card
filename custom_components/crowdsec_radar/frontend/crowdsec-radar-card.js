@@ -1,5 +1,6 @@
 /* Carte CrowdSec Radar : carte du monde autonome, sans tuiles ni CDN. */
 (() => {
+  const CARD_VERSION = "0.1.0b7";
   const CATS = {
     malveillant: ["Malveillants", "#e5484d"],
     force_brute: ["Force brute", "#f08c2e"],
@@ -275,4 +276,5 @@
     window.customCards.push({ type: "crowdsec-radar-card", name: "CrowdSec Radar",
       description: "Carte mondiale des IP : robots IA, bots, scanners, malveillants" });
   }
+  console.info(`%c CROWDSEC-RADAR-CARD %c ${CARD_VERSION} © Marlboro62 `, "background:#a56eff;color:#fff;font-weight:700", "background:#1d93e3;color:#fff");
 })();
