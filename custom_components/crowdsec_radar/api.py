@@ -5,6 +5,10 @@ import asyncio
 
 import aiohttp
 
+# CrowdSec refuse la connexion (401) si le User-Agent ne contient pas exactement
+# un « / » ; celui de Home Assistant en contient plusieurs.
+USER_AGENT = "ha-crowdsec-radar/v0.1.0"
+
 
 class CrowdSecError(Exception):
     """API injoignable ou réponse inattendue."""
@@ -22,10 +26,11 @@ class CrowdSecClient:
         self._password = password
         self._token: str | None = None
 
-    async def _request(self, method, path, **kwargs):
+    async def _request(self, method, path, headers=None, **kwargs):
         try:
             async with self._session.request(
                 method, f"{self._url}/v1{path}",
+                headers={"User-Agent": USER_AGENT, **(headers or {})},
                 timeout=aiohttp.ClientTimeout(total=20), **kwargs
             ) as response:
                 if response.status in (401, 403):

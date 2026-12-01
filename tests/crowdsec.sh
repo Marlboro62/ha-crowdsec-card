@@ -27,7 +27,7 @@ docker exec cs cscli scenarios list | grep -E "ia-crawlers|bots-connus"
 docker exec cs sh -c "grep -rl 8.8.8.8 /etc/crowdsec/parsers/ || true"
 # Le mot de passe ne sert qu'à ce conteneur jetable.
 pw=$(openssl rand -hex 16)
-docker exec cs cscli machines add homeassistant --password "$pw" -f - >/dev/null
+docker exec cs cscli machines add homeassistant --password "$pw" -f - >/dev/null 2>&1
 
 line() { # adresse, navigateur
   echo "[$(date -u +%d/%b/%Y:%H:%M:%S) +0000] - 200 200 - GET https exemple.test \"/\" [Client $1] [Length 100] [Gzip -] [Sent-to 127.0.0.1] \"$2\" \"-\"" >> "$tmp/logs/proxy-host-1_access.log"
@@ -37,21 +37,4 @@ line 45.155.205.10 "Mozilla/5.0 (compatible; AhrefsBot/7.0)"
 line 81.2.69.142 "Mozilla/5.0 (Windows NT 10.0) Firefox/140.0"
 sleep 20
 
-token=$(curl -sf -H 'Content-Type: application/json' -d "{\"machine_id\":\"homeassistant\",\"password\":\"$pw\"}" \
-  http://127.0.0.1:8080/v1/watchers/login | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
-curl -sf -H "Authorization: Bearer $token" \
-  "http://127.0.0.1:8080/v1/alerts?since=24h&limit=1000&include_capi=false" > "$tmp/alerts.json"
-
-PYTHONPATH=custom_components/crowdsec_radar python3 - "$tmp/alerts.json" <<'PY'
-import json, sys
-from classify import aggregate
-data = aggregate(json.load(open(sys.argv[1])), 24, 80)
-print(json.dumps(data, indent=1))
-found = {r["ip"]: r for r in data["ips"]}
-assert found["52.230.152.10"]["cat"] == "ia", "robot IA non détecté"
-assert found["45.155.205.10"]["cat"] == "bot", "bot non détecté"
-assert "81.2.69.142" not in found, "visiteur normal signalé à tort"
-assert not any(r["bloquee"] for r in data["ips"]), "les robots ne doivent pas être bannis"
-assert found["52.230.152.10"]["pays"] and found["52.230.152.10"]["lat"] is not None, "position absente"
-assert "GPTBot" in (found["52.230.152.10"]["agent"] or ""), "nom du robot absent"
-PY
+CS_PW="$pw" python3 tests/crowdsec_check.py

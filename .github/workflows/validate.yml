@@ -44,7 +44,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Charger les règles et rejouer des journaux
-        run: bash tests/crowdsec.sh
+        run: pip install -q aiohttp && bash tests/crowdsec.sh
 
   # Release publiée seulement après les validations, depuis la version du manifest et ses notes
   # (.github/release-notes/v<version>.md) ; une version avec « b » est une pré-version
