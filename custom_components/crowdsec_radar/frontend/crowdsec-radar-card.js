@@ -94,8 +94,9 @@
     button{font:inherit;color:inherit;background:none;border:1px solid var(--divider-color,#8884);border-radius:10px;padding:6px 8px;text-align:left;cursor:pointer;min-width:0}
     button[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
     button:focus-visible{outline:2px solid var(--primary-color,#03a9f4)}
-    .n{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
-    .l{font-size:12px;display:flex;align-items:center;gap:5px;color:var(--secondary-text-color)}
+    .n{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px}
+    .l{font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    @container(max-width:520px){button{padding:6px}.l{font-size:11.5px}}
     .d{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
     .row{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 4px;border-top:1px solid var(--divider-color,#8883);font-size:13px}
     .row.sel{background:color-mix(in srgb,var(--c) 14%,transparent)}
@@ -152,7 +153,7 @@
       const all = (a.ips || []).filter((i) => CATS[i.cat]);
       const list = this._f ? all.filter((i) => i.cat === this._f) : all;
       head.append(el("div", { class: "sum" },
-        `${st.state} IP · ${a.bloquees || 0} bannies · ${a.heures || 24} h`));
+        `${st.state} IP · ${a.bloquees || 0} bannie${a.bloquees > 1 ? "s" : ""} · ${a.heures || 24} h`));
       card.append(this._map(list), this._cats(a.categories || {}));
 
       let rows = list.slice(0, this._c.max);
@@ -196,9 +197,9 @@
       const box = el("div", { class: "cats" });
       for (const k in CATS) {
         const b = el("button", { style: `--c:${CATS[k][1]}`, "aria-pressed": String(this._f === k) });
-        const l = el("div", { class: "l" });
-        l.append(el("span", { class: "d" }), el("span", {}, CATS[k][0]));
-        b.append(el("div", { class: "n" }, counts[k] || 0), l);
+        const n = el("div", { class: "n" });
+        n.append(el("span", { class: "d" }), el("span", {}, counts[k] || 0));
+        b.append(n, el("div", { class: "l" }, CATS[k][0]));
         b.addEventListener("click", () => { this._f = this._f === k ? null : k; this._render(); });
         box.append(b);
       }
