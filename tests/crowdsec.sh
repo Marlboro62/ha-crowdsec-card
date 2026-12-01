@@ -36,7 +36,7 @@ line() { # adresse, navigateur
 line 52.230.152.10 "Mozilla/5.0 (compatible; GPTBot/1.1)"
 line 45.155.205.10 "Mozilla/5.0 (compatible; AhrefsBot/7.0)"
 line 104.236.128.10 "Mozilla/5.0 zgrab/0.x"
-line 81.2.69.142"Mozilla/5.0 (Windows NT 10.0) Firefox/140.0"
+line 81.2.69.142 "Mozilla/5.0 (Windows NT 10.0) Firefox/140.0"
 sleep 20
 
 CS_PW="$pw" python3 tests/crowdsec_check.py
