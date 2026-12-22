@@ -50,7 +50,10 @@ type: custom:crowdsec-radar-card
 entity: sensor.crowdsec_radar_ip_suspectes
 title: Radar CrowdSec   # facultatif
 max: 8                  # adresses listées, facultatif
+hide_list: true         # liste des IP masquée à l'ouverture, facultatif
 ```
+
+Le bouton « Liste des IP » affiche ou masque les adresses. Liste masquée, un clic sur un point de la carte montre l'adresse concernée.
 
 Si [AbuseIPDB Radar](https://github.com/Marlboro62/ha-AbuseIPDB-card) est installé, un bouton « Vérifier » apparaît sur chaque adresse : elle est alors envoyée à AbuseIPDB, au clic seulement.
 

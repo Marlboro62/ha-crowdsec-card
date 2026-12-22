@@ -1,6 +1,6 @@
 /* Carte CrowdSec Radar : carte du monde autonome, sans tuiles ni CDN. */
 (() => {
-  const CARD_VERSION = "1.0.0";
+  const CARD_VERSION = "1.1.0";
   const CATS = {
     malveillant: ["Malveillants", "#e5484d"],
     force_brute: ["Force brute", "#f08c2e"],
@@ -112,6 +112,8 @@
     .chk{font-size:12px;padding:3px 8px}
     .chk:disabled{opacity:.5;cursor:default}
     .av{font-weight:600;color:var(--c);cursor:help}
+    .tog{display:flex;justify-content:space-between;width:100%;font-size:12px;color:var(--secondary-text-color);margin-bottom:10px}
+    .tog:last-child{margin-bottom:0}
     .row{display:grid;grid-template-columns:8px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 4px;border-top:1px solid var(--divider-color,#8883);font-size:13px}
     .row.sel{background:color-mix(in srgb,var(--c) 14%,transparent)}
     .ip{font-family:ui-monospace,monospace;font-weight:600;overflow-wrap:anywhere}
@@ -124,6 +126,7 @@
   class CrowdsecRadarCard extends HTMLElement {
     setConfig(config) {
       this._c = { entity: "sensor.crowdsec_radar_ip_suspectes", title: "Radar CrowdSec", max: 8, ...config };
+      this._open = !this._c.hide_list;
       this._last = undefined;
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       if (this._hass) this._render();
@@ -135,7 +138,7 @@
       this._last = st;
       this._render();
     }
-    getCardSize() { return 8; }
+    getCardSize() { return this._open === false ? 5 : 8; }
     getGridOptions() { return { columns: 12, min_columns: 6 }; }
     static getStubConfig() { return { entity: "sensor.crowdsec_radar_ip_suspectes" }; }
     static getConfigForm() {
@@ -144,8 +147,9 @@
           { name: "entity", required: true, selector: { entity: { domain: "sensor", integration: "crowdsec_radar" } } },
           { name: "title", selector: { text: {} } },
           { name: "max", selector: { number: { min: 0, max: 30, mode: "box" } } },
+          { name: "hide_list", selector: { boolean: {} } },
         ],
-        computeLabel: (s) => ({ entity: "Capteur", title: "Titre", max: "Adresses listées" }[s.name]),
+        computeLabel: (s) => ({ entity: "Capteur", title: "Titre", max: "Adresses listées", hide_list: "Masquer la liste des IP à l'ouverture" }[s.name]),
       };
     }
 
@@ -173,11 +177,12 @@
         `${st.state} IP · ${a.bloquees || 0} bannie${a.bloquees > 1 ? "s" : ""} · ${a.heures || 24} h`));
       card.append(this._map(list), this._cats(a.categories || {}));
 
-      let rows = list.slice(0, this._c.max);
+      if (this._c.max > 0) card.append(this._toggle(list.length));
+      let rows = this._open ? list.slice(0, this._c.max) : [];
       const sel = list.find((i) => i.ip === this._sel);
       if (sel) rows = [sel, ...rows.filter((i) => i !== sel)].slice(0, Math.max(1, this._c.max));
       for (const i of rows) card.append(this._row(i));
-      if (!list.length) card.append(el("div", { class: "msg" }, "Aucune adresse suspecte sur la période."));
+      if (this._open && !list.length) card.append(el("div", { class: "msg" }, "Aucune adresse suspecte sur la période."));
     }
 
     _map(list) {
@@ -221,6 +226,19 @@
         box.append(b);
       }
       return box;
+    }
+
+    // Liste masquée : seule l'adresse choisie sur la carte reste visible.
+    _toggle(count) {
+      const b = el("button", { type: "button", class: "tog", "aria-expanded": String(this._open) });
+      b.append(el("span", {}, `Liste des IP (${Math.min(count, this._c.max)})`),
+        el("span", {}, this._open ? "Masquer ▴" : "Afficher ▾"));
+      b.addEventListener("click", () => {
+        this._open = !this._open;
+        this._render();
+        this.shadowRoot.querySelector(".tog").focus({ preventScroll: true });
+      });
+      return b;
     }
 
     _row(i) {
