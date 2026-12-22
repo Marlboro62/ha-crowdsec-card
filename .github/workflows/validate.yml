@@ -32,7 +32,8 @@ jobs:
         with:
           python-version: "3.14"
       - run: python tests/test_classify.py
-      - run: pip install pytest-homeassistant-custom-component
+      # habluetooth 10 a retiré une fonction dont l'outil de test a encore besoin
+      - run: pip install pytest-homeassistant-custom-component "habluetooth<10"
       - run: pip list | grep -iE "^(homeassistant|pytest-homeassistant)"
       - run: python -m pytest tests/test_integration.py -v -o asyncio_mode=auto
 
