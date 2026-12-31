@@ -7,6 +7,7 @@ import custom_components.crowdsec_radar  # noqa: F401  (avant le cœur de test)
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import Unauthorized
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 URL = "http://crowdsec.test:8080"
@@ -51,7 +52,8 @@ async def test_sensors(hass, aioclient_mock, env):
     # Identifiant attendu par défaut par la carte
     state = hass.states.get("sensor.crowdsec_radar_ip_suspectes")
     assert state.state == "1"
-    assert state.attributes["ips"][0]["cat"] == "ia"
+    assert entry.runtime_data.data["ips"][0]["cat"] == "ia"
+    assert not any("192.0.2.1" in str(dict(s.attributes)) + s.state for s in hass.states.async_all())
     assert hass.states.get("sensor.crowdsec_radar_robots_ia").state == "1"
     assert len(hass.states.async_entity_ids("sensor")) == 8
     env.assert_called_once()
@@ -121,3 +123,34 @@ async def test_reconfigure_refused(hass, aioclient_mock):
         flow["flow_id"], {"url": URL, "username": "x", "password": "faux", "hours": 24})
     assert result["errors"] == {"base": "invalid_auth"}
     assert dict(entry.data) == DATA
+
+
+async def test_list_admin_only(hass, aioclient_mock, hass_admin_user):
+    data = alerts()
+    api(aioclient_mock, payload=data)
+    entry = await setup(hass)
+    handler, _ = hass.data["websocket_api"]["crowdsec_radar/ips"]
+    msg = {"id": 1, "type": "crowdsec_radar/ips", "entity_id": "sensor.crowdsec_radar_ip_suspectes"}
+    connection = Mock(user=hass_admin_user)
+    handler(hass, connection, msg)
+    assert [r["ip"] for r in connection.send_result.call_args[0][1]["ips"]] == ["192.0.2.1"]
+    with pytest.raises(Unauthorized):
+        handler(hass, Mock(user=Mock(is_admin=False)), msg)
+    handler(hass, connection, {**msg, "entity_id": "sensor.autre"})
+    connection.send_error.assert_called_once()
+
+    # « maj » ne bouge que si la liste change
+    def maj():
+        return hass.states.get("sensor.crowdsec_radar_ip_suspectes").attributes["maj"]
+    before = maj()
+    await entry.runtime_data.async_refresh()
+    assert maj() == before
+    aioclient_mock.clear_requests()
+    api(aioclient_mock, payload=data + alerts())
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert maj() != before
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    handler(hass, connection, msg)
+    assert connection.send_error.call_count == 2

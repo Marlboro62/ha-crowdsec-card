@@ -6,6 +6,7 @@ import logging
 
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import CrowdSecAuthError, CrowdSecError
 from .classify import aggregate
@@ -30,4 +31,8 @@ class RadarCoordinator(DataUpdateCoordinator):
             raise ConfigEntryAuthFailed(str(err)) from err
         except CrowdSecError as err:
             raise UpdateFailed(str(err)) from err
-        return aggregate(alerts, self.hours, MAX_IPS)
+        data = aggregate(alerts, self.hours, MAX_IPS)
+        # Date du dernier changement de la liste : inchangée si la lecture est identique.
+        same = self.data is not None and self.data["ips"] == data["ips"]
+        data["maj"] = self.data["maj"] if same else dt_util.utcnow().isoformat()
+        return data
