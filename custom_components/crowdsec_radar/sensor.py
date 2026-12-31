@@ -27,8 +27,7 @@ class RadarSensor(CoordinatorEntity, SensorEntity):
     _attr_has_entity_name = True
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = "IP"
-    # La liste d'adresses change souvent : jamais enregistrée en base.
-    _unrecorded_attributes = frozenset({"ips", "pays", "categories"})
+    _unrecorded_attributes = frozenset({"maj", "pays", "categories"})
 
     def __init__(self, entry, key) -> None:
         super().__init__(entry.runtime_data)
@@ -51,8 +50,10 @@ class RadarSensor(CoordinatorEntity, SensorEntity):
         if self._key != "ips":
             return None
         data = self.coordinator.data
+        # Lisible par tous les comptes : des nombres seulement, jamais les adresses.
+        # « maj » prévient la carte que la liste a changé (commande crowdsec_radar/ips).
         return {
             "heures": self.coordinator.hours, "alertes": data["total_alertes"],
             "bloquees": data["bloquees"], "categories": data["categories"],
-            "pays": data["pays"], "ips": data["ips"],
+            "pays": data["pays"], "maj": data["maj"],
         }

@@ -39,9 +39,12 @@ dans Home Assistant. Ce compte permet aussi l'écriture côté CrowdSec ; l'int�
 
 ## 2. Home Assistant
 
-Marketplace (HACS) → Dépôts personnalisés → `https://github.com/Marlboro62/ha-crowdsec-card`,
-catégorie **Intégration**. Installer, redémarrer, puis
-Paramètres → Appareils et services → Ajouter → **CrowdSec Radar**.
+1. Dans le **Marketplace** (HACS avant Home Assistant 2026.11), chercher **CrowdSec Radar** et l'installer.
+2. Redémarrer Home Assistant.
+3. Paramètres → Appareils et services → Ajouter → **CrowdSec Radar**.
+
+Si l'intégration n'apparaît pas encore dans la recherche : menu ⋮ → **Dépôts personnalisés** →
+`https://github.com/Marlboro62/ha-crowdsec-card`, catégorie **Intégration**.
 
 La carte se charge toute seule :
 
@@ -56,6 +59,8 @@ hide_list: true         # liste des IP masquée à l'ouverture, facultatif
 Le bouton « Liste des IP » affiche ou masque les adresses. Liste masquée, un clic sur un point de la carte montre l'adresse concernée.
 
 Si [AbuseIPDB Radar](https://github.com/Marlboro62/ha-AbuseIPDB-card) est installé, un bouton « Vérifier » apparaît sur chaque adresse : elle est alors envoyée à AbuseIPDB, au clic seulement.
+
+La liste des adresses est réservée aux **administrateurs** de Home Assistant. Les autres comptes voient seulement les nombres : ni carte du monde, ni liste.
 
 Pour changer l'adresse, le compte ou la période : CrowdSec Radar → ⋮ → Reconfigurer.
 

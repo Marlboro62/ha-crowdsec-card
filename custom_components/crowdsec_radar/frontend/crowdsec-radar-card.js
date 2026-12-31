@@ -1,6 +1,6 @@
 /* Carte CrowdSec Radar : carte du monde autonome, sans tuiles ni CDN. */
 (() => {
-  const CARD_VERSION = "1.1.0";
+  const CARD_VERSION = "1.2.0";
   const CATS = {
     malveillant: ["Malveillants", "#e5484d"],
     force_brute: ["Force brute", "#f08c2e"],
@@ -128,14 +128,34 @@
       this._c = { entity: "sensor.crowdsec_radar_ip_suspectes", title: "Radar CrowdSec", max: 8, ...config };
       this._open = !this._c.hide_list;
       this._last = undefined;
+      this._drawn = false;
+      this._ips = null;
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       if (this._hass) this._render();
     }
     set hass(hass) {
       this._hass = hass;
       const st = hass.states[this._c.entity];
-      if (st === this._last && this._drawn) return;
+      const changed = st !== this._last || !this._loaded;
+      if (!changed && this._drawn) return;
       this._last = st;
+      this._render();
+      if (st && this._admin()) this._load();
+    }
+    // Les adresses ne sont données qu'aux administrateurs ; les autres comptes voient les nombres.
+    _admin() { return !!(this._hass.user && this._hass.user.is_admin); }
+    async _load() {
+      const n = this._asked = (this._asked || 0) + 1;
+      this._loaded = true;
+      try {
+        const res = await this._hass.callWS({ type: "crowdsec_radar/ips", entity_id: this._c.entity });
+        if (n !== this._asked) return;
+        this._ips = res.ips;
+        this._ipsErr = null;
+      } catch (x) {
+        if (n !== this._asked) return;
+        this._ipsErr = (x && x.message) || "Liste des adresses indisponible.";
+      }
       this._render();
     }
     getCardSize() { return this._open === false ? 5 : 8; }
@@ -171,18 +191,25 @@
         return;
       }
       const a = st.attributes;
-      const all = (a.ips || []).filter((i) => CATS[i.cat]);
+      const admin = this._admin();
+      const all = ((admin && this._ips) || []).filter((i) => CATS[i.cat]);
       const list = this._f ? all.filter((i) => i.cat === this._f) : all;
       head.append(el("div", { class: "sum" },
         `${st.state} IP · ${a.bloquees || 0} bannie${a.bloquees > 1 ? "s" : ""} · ${a.heures || 24} h`));
-      card.append(this._map(list), this._cats(a.categories || {}));
+      if (admin) card.append(this._map(list));
+      card.append(this._cats(a.categories || {}));
+      if (!admin) {
+        card.append(el("div", { class: "msg" }, "Les adresses sont réservées aux administrateurs."));
+        return;
+      }
+      if (this._ipsErr) card.append(el("div", { class: "msg", role: "alert" }, this._ipsErr));
 
       if (this._c.max > 0) card.append(this._toggle(list.length));
       let rows = this._open ? list.slice(0, this._c.max) : [];
       const sel = list.find((i) => i.ip === this._sel);
       if (sel) rows = [sel, ...rows.filter((i) => i !== sel)].slice(0, Math.max(1, this._c.max));
       for (const i of rows) card.append(this._row(i));
-      if (this._open && !list.length) card.append(el("div", { class: "msg" }, "Aucune adresse suspecte sur la période."));
+      if (this._open && !list.length && this._ips) card.append(el("div", { class: "msg" }, "Aucune adresse suspecte sur la période."));
     }
 
     _map(list) {
