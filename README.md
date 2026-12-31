@@ -3,6 +3,7 @@
 <img src="custom_components/crowdsec_radar/brand/icon@2x.png" alt="Icône CrowdSec Radar" width="128">
 
 [![Release](https://img.shields.io/github/v/release/Marlboro62/ha-crowdsec-card)](https://github.com/Marlboro62/ha-crowdsec-card/releases)
+[![Marketplace Default](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Validation](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml/badge.svg)](https://github.com/Marlboro62/ha-crowdsec-card/actions/workflows/validate.yml)
 
 > Projet indépendant, non affilié à CrowdSec.
@@ -39,12 +40,9 @@ dans Home Assistant. Ce compte permet aussi l'écriture côté CrowdSec ; l'int�
 
 ## 2. Home Assistant
 
-1. Dans le **Marketplace** (HACS avant Home Assistant 2026.11), chercher **CrowdSec Radar** et l'installer.
+1. Dans le **Marketplace** (appelé HACS avant Home Assistant 2026.11), chercher **CrowdSec Radar** et l'installer.
 2. Redémarrer Home Assistant.
 3. Paramètres → Appareils et services → Ajouter → **CrowdSec Radar**.
-
-Si l'intégration n'apparaît pas encore dans la recherche : menu ⋮ → **Dépôts personnalisés** →
-`https://github.com/Marlboro62/ha-crowdsec-card`, catégorie **Intégration**.
 
 La carte se charge toute seule :
 
