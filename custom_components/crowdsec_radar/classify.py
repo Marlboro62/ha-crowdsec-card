@@ -64,7 +64,7 @@ def _user_agent(alert: dict) -> str | None:
 
 
 def aggregate(
-    alerts: list | None, hours: int, max_ips: int, now: datetime | None = None
+    alerts: list | None, hours: int, max_ips: int | None, now: datetime | None = None
 ) -> dict:
     """Regroupe les alertes par adresse."""
     now = now or datetime.now(timezone.utc)

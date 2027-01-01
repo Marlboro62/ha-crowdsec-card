@@ -8,7 +8,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import Unauthorized
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, async_capture_events
 
 URL = "http://crowdsec.test:8080"
 DATA = {"url": URL, "username": "homeassistant", "password": "test", "hours": 24}
@@ -154,3 +154,48 @@ async def test_list_admin_only(hass, aioclient_mock, hass_admin_user):
     assert await hass.config_entries.async_unload(entry.entry_id)
     handler(hass, connection, msg)
     assert connection.send_error.call_count == 2
+
+
+async def test_new_ips_event(hass, aioclient_mock):
+    events = async_capture_events(hass, "crowdsec_radar_new_ips")
+
+    async def read(entry, payload, status=200):
+        aioclient_mock.clear_requests()
+        api(aioclient_mock, payload=payload, status=status)
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        return [[(r["ip"], r["cat"]) for r in e.data["ips"]] for e in events]
+
+    def alert(ip, scenario):
+        item = alerts()[0]
+        return {**item, "scenario": scenario, "source": {**item["source"], "ip": ip, "value": ip}}
+
+    first = alert("192.0.2.1", "maison/ia-crawlers")
+    api(aioclient_mock, payload=[first])
+    entry = await setup(hass)
+    assert await read(entry, [first]) == []  # ni au démarrage, ni sans changement
+    second = alert("192.0.2.2", "crowdsecurity/http-cve-probing")
+    expected = [[("192.0.2.2", "malveillant")]]
+    assert await read(entry, [first, second]) == expected
+    entry.runtime_data.client._token = None
+    assert await read(entry, None, 500) == expected  # panne : rien n'est oublié
+    assert await read(entry, [first, second]) == expected
+    worse = alert("192.0.2.1", "crowdsecurity/http-sqli-probing")
+    expected = expected + [[("192.0.2.1", "malveillant")]]
+    assert await read(entry, [first, second, worse]) == expected
+    assert await read(entry, [first, second]) == expected  # moins grave : rien à signaler
+
+
+async def test_new_ips_beyond_card_limit(hass, aioclient_mock):
+    """Une adresse connue mais hors des 80 de la carte n'est pas « nouvelle » en y revenant."""
+    item = alerts()[0]
+    many = [{**item, "source": {**item["source"], "ip": f"192.0.2.{i}"}} for i in range(1, 101)]
+    api(aioclient_mock, payload=many)
+    entry = await setup(hass)
+    events = async_capture_events(hass, "crowdsec_radar_new_ips")
+    assert len(entry.runtime_data.data["ips"]) == 80
+    aioclient_mock.clear_requests()
+    api(aioclient_mock, payload=many[50:])
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert len(entry.runtime_data.data["ips"]) == 50 and not events
