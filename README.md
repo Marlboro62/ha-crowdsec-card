@@ -62,6 +62,24 @@ La liste des adresses est réservée aux **administrateurs** de Home Assistant. 
 
 Pour changer l'adresse, le compte ou la période : CrowdSec Radar → ⋮ → Reconfigurer.
 
+## Automatisations
+
+L'événement `crowdsec_radar_new_ips` part quand une adresse apparaît ou devient plus grave. Il est réservé
+aux automatisations et aux administrateurs. `ips` contient les adresses, avec notamment `ip`, `cat`
+(`malveillant`, `force_brute`, `scanner`, `bot`, `ia`), `pays` et `scenario`.
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: crowdsec_radar_new_ips
+conditions:
+  - "{{ trigger.event.data.ips | selectattr('cat', 'eq', 'malveillant') | list | count > 0 }}"
+actions:
+  - action: notify.notify
+    data:
+      message: "{{ trigger.event.data.ips | selectattr('cat', 'eq', 'malveillant') | map(attribute='ip') | join(', ') }}"
+```
+
 ## Limites
 
 - « bannie » = CrowdSec a décidé un bannissement. Le blocage réel demande un bouncer.
